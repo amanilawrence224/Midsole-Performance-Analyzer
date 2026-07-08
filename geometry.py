@@ -530,8 +530,13 @@ def load_dxf(file_content: bytes) -> Polygon:
     try:
         doc = ezdxf.read(stream)
     except Exception:
-        stream.seek(0)
-        doc = ezdxf.recover.readfile(stream)[0]
+        try:
+            import ezdxf.recover
+            stream.seek(0)
+            doc, _ = ezdxf.recover.readfile(stream)
+        except Exception:
+            stream.seek(0)
+            doc = ezdxf.read(stream)
 
     msp = doc.modelspace()
     all_polygons = []
