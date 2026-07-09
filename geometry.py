@@ -526,7 +526,13 @@ def load_dxf(file_content: bytes) -> Polygon:
             "Install with: pip install ezdxf"
         )
 
-    stream = io.BytesIO(file_content)
+    # DXF files are ASCII text — decode bytes to string stream
+    try:
+        dxf_str = file_content.decode('utf-8')
+    except UnicodeDecodeError:
+        dxf_str = file_content.decode('latin-1')
+
+    stream = io.StringIO(dxf_str)
     try:
         doc = ezdxf.read(stream)
     except Exception:
@@ -534,9 +540,11 @@ def load_dxf(file_content: bytes) -> Polygon:
             import ezdxf.recover
             stream.seek(0)
             doc, _ = ezdxf.recover.readfile(stream)
-        except Exception:
-            stream.seek(0)
-            doc = ezdxf.read(stream)
+        except Exception as e:
+            raise ValueError(
+                f"Could not parse DXF file: {e}\n"
+                "Ensure the file was exported from Fusion 360 as a 2D sketch DXF."
+            )
 
     msp = doc.modelspace()
     all_polygons = []
